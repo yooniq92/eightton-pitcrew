@@ -1,0 +1,26 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: eightton-pitcrew-ingress
+  namespace: aiops-app
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: 10m
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
+spec:
+  ingressClassName: public-nginx
+  rules:
+  - host: eightton-pitcrew.play.cloudzcp.net
+    http:
+      paths:
+      - backend:
+          service:
+            name: eightton-pitcrew
+            port:
+              number: 80
+        path: /
+        pathType: Prefix
+  tls:
+  - hosts:
+    - eightton-pitcrew.play.cloudzcp.net
+    secretName: wildcard-play-cloudzcp-net-cert

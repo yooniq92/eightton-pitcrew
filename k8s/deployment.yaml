@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eightton-pitcrew
+  namespace: aiops-app
+  labels:
+    app: eightton-pitcrew
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: eightton-pitcrew
+  template:
+    metadata:
+      labels:
+        app: eightton-pitcrew
+    spec:
+      containers:
+      - name: pitcrew
+        image: v2-zcr.cloudzcp.io/cloudzcp/eightton-pitcrew:0.1.0
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8080
+        env:
+        - name: GITHUB_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: eightton-pitcrew-secret
+              key: GITHUB_TOKEN
+        - name: MONGODB_URI
+          value: "mongodb://localhost:27017"
+        - name: WORKSPACE_DIR
+          value: "/workspace"
+        volumeMounts:
+        - name: workspace
+          mountPath: /workspace
+        resources:
+          requests:
+            cpu: "200m"
+            memory: "512Mi"
+          limits:
+            cpu: "1000m"
+            memory: "2Gi"
+      - name: mongodb
+        image: mongo:7
+        ports:
+        - containerPort: 27017
+        volumeMounts:
+        - name: mongodb-data
+          mountPath: /data/db
+        env:
+        - name: MONGO_INITDB_DATABASE
+          value: eightton_test
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "256Mi"
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+      volumes:
+      - name: workspace
+        emptyDir: {}
+      - name: mongodb-data
+        emptyDir: {}
+      imagePullSecrets:
+      - name: v2-zcr-cloudzcp-io-robot-secret
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: eightton-pitcrew
+  namespace: aiops-app
+spec:
+  selector:
+    app: eightton-pitcrew
+  ports:
+  - port: 80
+    targetPort: 8080
+  type: ClusterIP
